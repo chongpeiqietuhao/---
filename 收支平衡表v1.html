@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人财务规划工具 - 房贷计算器与收支管理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        * {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .input-field {
+            transition: all 0.3s ease;
+        }
+        
+        .input-field:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .result-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
+        }
+        
+        .tab-active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .expense-item:hover {
+            transform: scale(1.02);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="gradient-bg text-white py-4 px-6 shadow-lg">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                </svg>
+                房贷计算器与收支管理
+            </h1>
+            <span class="text-sm opacity-80">专业财务规划工具</span>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Tab 切换 -->
+        <div class="flex justify-center mb-8">
+            <div class="bg-white rounded-full shadow-lg p-1 flex flex-wrap justify-center gap-2">
+                <button onclick="switchTab('mortgage')" id="tab-mortgage" class="tab-active px-6 py-3 rounded-full font-medium transition-all duration-300">
+                    🔐 房贷计算器
+                </button>
+                <button onclick="switchTab('income')" id="tab-income" class="text-gray-600 px-6 py-3 rounded-full font-medium transition-all duration-300 hover:bg-gray-100">
+                    💰 收入管理
+                </button>
+                <button onclick="switchTab('expenses')" id="tab-expenses" class="text-gray-600 px-6 py-3 rounded-full font-medium transition-all duration-300 hover:bg-gray-100">
+                    📊 固定支出表格
+                </button>
+                <button onclick="switchTab('summary')" id="tab-summary" class="text-gray-600 px-6 py-3 rounded-full font-medium transition-all duration-300 hover:bg-gray-100">
+                    📈 收支汇总
+                </button>
+            </div>
+        </div>
+
+        <!-- 房贷计算器 -->
+        <div id="mortgage-section" class="animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- 输入区域 -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-2xl card-shadow p-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                            贷款信息输入
+                        </h2>
+
+                        <!-- 贷款方式选择 -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">贷款方式</label>
+                            <div class="grid grid-cols-3 gap-4">
+                                <button onclick="selectLoanType('commercial')" id="loan-commercial" class="loan-type-btn py-3 px-4 rounded-lg border-2 border-purple-500 bg-purple-50 text-purple-700 font-medium transition-all">
+                                    🏦 商业贷款
+                                </button>
+                                <button onclick="selectLoanType('provident')" id="loan-provident" class="loan-type-btn py-3 px-4 rounded-lg border-2 border-gray-200 text-gray-600 font-medium transition-all hover:border-purple-300">
+                                    🏠 公积金贷款
+                                </button>
+                                <button onclick="selectLoanType('combined')" id="loan-combined" class="loan-type-btn py-3 px-4 rounded-lg border-2 border-gray-200 text-gray-600 font-medium transition-all hover:border-purple-300">
+                                    🔄 组合贷款
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 商业贷款部分 -->
+                        <div id="commercial-section">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">商业贷款金额（万元）</label>
+                                    <input type="number" id="commercial-amount" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="请输入贷款金额" value="100">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">商业贷款利率（%）</label>
+                                    <input type="number" id="commercial-rate" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="请输入利率" value="4.2" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 公积金贷款部分 -->
+                        <div id="provident-section" class="hidden">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">公积金贷款金额（万元）</label>
+                                    <input type="number" id="provident-amount" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="请输入贷款金额" value="50">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">公积金贷款利率（%）</label>
+                                    <input type="number" id="provident-rate" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="请输入利率" value="3.1" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 共同输入项 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">还款方式</label>
+                                <select id="repayment-method" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500 bg-white">
+                                    <option value="equal-principal-interest">等额本息（每月还款额相同）</option>
+                                    <option value="equal-principal">等额本金（每月还款额递减）</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">贷款期限</label>
+                                <select id="loan-term" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500 bg-white">
+                                    <option value="360">30年（360个月）</option>
+                                    <option value="300">25年（300个月）</option>
+                                    <option value="240">20年（240个月）</option>
+                                    <option value="180">15年（180个月）</option>
+                                    <option value="120">10年（120个月）</option>
+                                    <option value="60">5年（60个月）</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 计算按钮 -->
+                        <button onclick="calculateMortgage()" class="btn-primary w-full py-4 text-white rounded-lg font-bold text-lg shadow-lg">
+                            🔢 开始计算
+                        </button>
+                    </div>
+
+                    <!-- 还款计划表 -->
+                    <div id="repayment-plan" class="bg-white rounded-2xl card-shadow p-6 mt-6 hidden">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                            还款计划表（前12个月）
+                        </h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead>
+                                    <tr class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white">
+                                        <th class="py-3 px-2 text-left rounded-tl-lg">月份</th>
+                                        <th class="py-3 px-2 text-right">月供（元）</th>
+                                        <th class="py-3 px-2 text-right">本金（元）</th>
+                                        <th class="py-3 px-2 text-right">利息（元）</th>
+                                        <th class="py-3 px-2 text-right rounded-tr-lg">剩余本金（元）</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="repayment-table-body" class="divide-y divide-gray-200">
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-sm text-gray-500 mt-4 text-center">* 仅显示前12个月还款计划，完整计划请下载查看</p>
+                        <button onclick="downloadFullPlan()" class="mt-4 w-full py-2 bg-green-500 text-white rounded-lg font-medium hover:bg-green-600 transition-all">
+                            📥 下载完整还款计划
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 结果展示区域 -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-2xl card-shadow p-6 sticky top-4">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            </svg>
+                            计算结果
+                        </h2>
+
+                        <div id="result-placeholder" class="text-center py-12 text-gray-500">
+                            <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            </svg>
+                            <p class="text-lg">请输入贷款信息后点击计算</p>
+                        </div>
+
+                        <div id="result-content" class="hidden">
+                            <!-- 月供信息 -->
+                            <div class="result-card rounded-xl p-4 mb-4">
+                                <p class="text-sm text-gray-600 mb-1">月供（首月）</p>
+                                <p id="monthly-payment" class="text-3xl font-bold text-purple-600">¥0</p>
+                                <p id="monthly-payment-range" class="text-sm text-gray-500 mt-1"></p>
+                            </div>
+
+                            <!-- 详细数据 -->
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center py-3 border-b border-gray-200">
+                                    <span class="text-gray-600">贷款总额</span>
+                                    <span id="total-loan" class="font-semibold text-gray-800">¥0</span>
+                                </div>
+                                <div class="flex justify-between items-center py-3 border-b border-gray-200">
+                                    <span class="text-gray-600">支付利息</span>
+                                    <span id="total-interest" class="font-semibold text-red-500">¥0</span>
+                                </div>
+                                <div class="flex justify-between items-center py-3 border-b border-gray-200">
+                                    <span class="text-gray-600">还款总额</span>
+                                    <span id="total-repayment" class="font-semibold text-green-600">¥0</span>
+                                </div>
+                                <div class="flex justify-between items-center py-3">
+                                    <span class="text-gray-600">利息占比</span>
+                                    <span id="interest-ratio" class="font-semibold text-purple-600">0%</span>
+                                </div>
+                            </div>
+
+                            <!-- 图表 -->
+                            <div class="mt-6">
+                                <h3 class="text-sm font-medium text-gray-700 mb-3">还款构成</h3>
+                                <canvas id="payment-chart" width="300" height="200"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 固定支出表格 -->
+        <div id="expenses-section" class="hidden animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- 支出录入 -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-2xl card-shadow p-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            添加固定支出
+                        </h2>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">支出类型</label>
+                                <select id="expense-type" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500 bg-white">
+                                    <option value="property">🏢 物业费</option>
+                                    <option value="parking">🚗 车位费</option>
+                                    <option value="charging">🔌 充电费</option>
+                                    <option value="electricity">💡 电费</option>
+                                    <option value="water">💧 水费</option>
+                                    <option value="gas">🔥 燃气费</option>
+                                    <option value="internet">📶 网络费</option>
+                                    <option value="cable">📺 电视费</option>
+                                    <option value="phone">📱 手机费</option>
+                                    <option value="insurance">🛡️ 保险费</option>
+                                    <option value="mortgage">🏦 房贷支出</option>
+                                    <option value="other">📦 其他</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">支出金额（元/月）</label>
+                                <input type="number" id="expense-amount" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="请输入金额" value="0">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">备注说明</label>
+                                <input type="text" id="expense-note" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="可选">
+                            </div>
+                        </div>
+
+                        <button onclick="addExpense()" class="btn-primary w-full py-3 text-white rounded-lg font-bold shadow-lg">
+                            ➕ 添加支出
+                        </button>
+                    </div>
+
+                    <!-- 支出列表 -->
+                    <div class="bg-white rounded-2xl card-shadow p-6 mt-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                                <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                                </svg>
+                                固定支出明细
+                            </h2>
+                            <button onclick="clearAllExpenses()" class="text-red-500 hover:text-red-700 text-sm font-medium">
+                                🗑️ 清空全部
+                            </button>
+                        </div>
+
+                        <div id="expense-list" class="space-y-3">
+                            <!-- 支出项目将通过JS动态添加 -->
+                        </div>
+
+                        <div id="empty-expense" class="text-center py-12 text-gray-500">
+                            <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            <p class="text-lg">暂无固定支出记录</p>
+                            <p class="text-sm">请在上方添加您的固定支出项目</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 统计展示 -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-2xl card-shadow p-6 sticky top-4">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path>
+                            </svg>
+                            支出统计
+                        </h2>
+
+                        <!-- 汇总卡片 -->
+                        <div class="result-card rounded-xl p-4 mb-6">
+                            <p class="text-sm text-gray-600 mb-1">每月固定支出</p>
+                            <p id="monthly-total" class="text-3xl font-bold text-purple-600">¥0</p>
+                            <p id="yearly-total" class="text-sm text-gray-500 mt-1">年支出：¥0</p>
+                        </div>
+
+                        <!-- 分类统计 -->
+                        <div id="category-stats" class="space-y-3 mb-6">
+                            <!-- 分类统计将通过JS动态添加 -->
+                        </div>
+
+                        <!-- 图表 -->
+                        <div>
+                            <h3 class="text-sm font-medium text-gray-700 mb-3">支出分布</h3>
+                            <canvas id="expense-chart" width="300" height="250"></canvas>
+                        </div>
+
+                        <!-- 导出按钮 -->
+                        <button onclick="exportExpenses()" class="mt-6 w-full py-3 bg-green-500 text-white rounded-lg font-bold shadow-lg hover:bg-green-600 transition-all">
+                            📤 导出支出报表
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 收入管理 -->
+        <div id="income-section" class="hidden animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- 收入录入 -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-2xl card-shadow p-6">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                            添加收入来源
+                        </h2>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">收入类型</label>
+                                <select id="income-type" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500 bg-white">
+                                    <option value="salary">💼 工资薪金收入</option>
+                                    <option value="investment">📈 投资理财收入</option>
+                                    <option value="extra">🎁 额外收入</option>
+                                    <option value="provident">🏠 公积金收入</option>
+                                    <option value="rental">🏘️ 房租收入</option>
+                                    <option value="freelance">💻 自由职业</option>
+                                    <option value="dividend">🎯 股息分红</option>
+                                    <option value="other-income">💵 其他收入</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">收入金额（元/月）</label>
+                                <input type="number" id="income-amount" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500" placeholder="请输入金额" value="0">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">备注说明</label>
+                                <input type="text" id="income-note" class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500" placeholder="可选">
+                            </div>
+                        </div>
+
+                        <button onclick="addIncome()" class="bg-gradient-to-r from-green-500 to-teal-500 w-full py-3 text-white rounded-lg font-bold shadow-lg hover:from-green-600 hover:to-teal-600 transition-all">
+                            ➕ 添加收入
+                        </button>
+                    </div>
+
+                    <!-- 收入列表 -->
+                    <div class="bg-white rounded-2xl card-shadow p-6 mt-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                                </svg>
+                                收入明细
+                            </h2>
+                            <button onclick="clearAllIncome()" class="text-red-500 hover:text-red-700 text-sm font-medium">
+                                🗑️ 清空全部
+                            </button>
+                        </div>
+
+                        <div id="income-list" class="space-y-3">
+                            <!-- 收入项目将通过JS动态添加 -->
+                        </div>
+
+                        <div id="empty-income" class="text-center py-12 text-gray-500">
+                            <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <p class="text-lg">暂无收入记录</p>
+                            <p class="text-sm">请在上方添加您的收入项目</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 统计展示 -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-2xl card-shadow p-6 sticky top-4">
+                        <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path>
+                            </svg>
+                            收入统计
+                        </h2>
+
+                        <!-- 汇总卡片 -->
+                        <div class="bg-gradient-to-r from-green-400 to-teal-500 rounded-xl p-4 mb-6 text-white">
+                            <p class="text-sm opacity-90 mb-1">每月总收入</p>
+                            <p id="monthly-income" class="text-3xl font-bold">¥0</p>
+                            <p id="yearly-income" class="text-sm opacity-90 mt-1">年收入：¥0</p>
+                        </div>
+
+                        <!-- 分类统计 -->
+                        <div id="income-category-stats" class="space-y-3 mb-6">
+                            <!-- 分类统计将通过JS动态添加 -->
+                        </div>
+
+                        <!-- 图表 -->
+                        <div>
+                            <h3 class="text-sm font-medium text-gray-700 mb-3">收入分布</h3>
+                            <canvas id="income-chart" width="300" height="250"></canvas>
+                        </div>
+
+                        <!-- 收支平衡概览 -->
+                        <div class="mt-6 p-4 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl text-white">
+                            <h3 class="font-bold mb-4 flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                </svg>
+                                收支平衡概览
+                            </h3>
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm opacity-90">月收入</span>
+                                    <span id="balance-income" class="font-bold text-lg">¥0</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm opacity-90">月支出</span>
+                                    <span id="balance-expense" class="font-bold text-lg">¥0</span>
+                                </div>
+                                <div class="border-t border-white/30 pt-2 mt-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm font-medium">结余</span>
+                                        <span id="balance-amount" class="font-bold text-xl">¥0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 导出按钮 -->
+                        <button onclick="exportIncome()" class="mt-6 w-full py-3 bg-green-500 text-white rounded-lg font-bold shadow-lg hover:bg-green-600 transition-all">
+                            📤 导出收入报表
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 收支汇总 -->
+        <div id="summary-section" class="hidden animate-fade-in">
+            <div class="max-w-5xl mx-auto">
+                <!-- 汇总卡片 -->
+                <div id="summary-card" class="bg-white rounded-2xl card-shadow p-8 mb-8">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">📊 个人财务收支汇总</h2>
+                        <p class="text-sm text-gray-500">生成时间：<span id="summary-date"></span></p>
+                    </div>
+
+                    <!-- 主要统计 -->
+                    <div class="grid grid-cols-3 gap-6 mb-8">
+                        <div class="bg-gradient-to-br from-green-400 to-green-600 rounded-2xl p-6 text-white text-center">
+                            <p class="text-sm opacity-90 mb-2">每月总收入</p>
+                            <p id="summary-total-income" class="text-3xl font-bold">¥0</p>
+                            <p id="summary-yearly-income" class="text-sm opacity-80 mt-1">年收：¥0</p>
+                        </div>
+                        <div class="bg-gradient-to-br from-red-400 to-red-600 rounded-2xl p-6 text-white text-center">
+                            <p class="text-sm opacity-90 mb-2">每月总支出</p>
+                            <p id="summary-total-expense" class="text-3xl font-bold">¥0</p>
+                            <p id="summary-yearly-expense" class="text-sm opacity-80 mt-1">年支：¥0</p>
+                        </div>
+                        <div id="summary-balance-card" class="bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl p-6 text-white text-center">
+                            <p class="text-sm opacity-90 mb-2">每月结余</p>
+                            <p id="summary-balance" class="text-3xl font-bold">¥0</p>
+                            <p id="summary-yearly-balance" class="text-sm opacity-80 mt-1">年结：¥0</p>
+                        </div>
+                    </div>
+
+                    <!-- 结余率 -->
+                    <div class="mb-8">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-gray-600 font-medium">结余率</span>
+                            <span id="summary-savings-rate" class="text-lg font-bold text-blue-600">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="savings-rate-bar" class="bg-gradient-to-r from-blue-400 to-blue-600 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">* 结余率 = 结余 / 收入 × 100%</p>
+                    </div>
+
+                    <!-- 收入明细 -->
+                    <div class="mb-8">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                            <span class="text-green-500">💰</span> 收入明细
+                        </h3>
+                        <div id="summary-income-list" class="space-y-2">
+                            <!-- 收入明细将通过JS动态添加 -->
+                        </div>
+                    </div>
+
+                    <!-- 支出明细 -->
+                    <div class="mb-8">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                            <span class="text-red-500">💸</span> 支出明细
+                        </h3>
+                        <div id="summary-expense-list" class="space-y-2">
+                            <!-- 支出明细将通过JS动态添加 -->
+                        </div>
+                    </div>
+
+                    <!-- 财务健康评估 -->
+                    <div id="financial-health" class="bg-gray-50 rounded-xl p-6">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            财务健康评估
+                        </h3>
+                        <div id="health-assessment" class="text-gray-600">
+                            <!-- 健康评估将通过JS动态添加 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 导出按钮 -->
+                <div class="flex justify-center gap-4">
+                    <button onclick="exportSummaryAsImage()" class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white px-8 py-4 rounded-xl font-bold shadow-lg hover:from-purple-600 hover:to-indigo-600 transition-all flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        📸 导出为图片
+                    </button>
+                    <button onclick="exportSummaryAsCSV()" class="bg-gradient-to-r from-green-500 to-teal-500 text-white px-8 py-4 rounded-xl font-bold shadow-lg hover:from-green-600 hover:to-teal-600 transition-all flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        📊 导出为CSV
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-gray-800 text-white py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-sm opacity-80">© 2024 个人财务规划工具 - 房贷计算器与收支管理</p>
+            <p class="text-xs opacity-60 mt-2">* 计算结果仅供参考，实际还款以银行合同为准</p>
+        </div>
+    </footer>
+
+    <!-- Toast 提示 -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <p id="toast-message"></p>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentLoanType = 'commercial';
+        let expenseData = [];
+        let incomeData = [];
+        let expenseChart = null;
+        let incomeChart = null;
+        let paymentChart = null;
+        let currentCalculation = null;
+
+        // 支出类型配置
+        const expenseTypes = {
+            property: { name: '物业费', icon: '🏢', color: '#667eea' },
+            parking: { name: '车位费', icon: '🚗', color: '#764ba2' },
+            charging: { name: '充电费', icon: '🔌', color: '#f093fb' },
+            electricity: { name: '电费', icon: '💡', color: '#f5576c' },
+            water: { name: '水费', icon: '💧', color: '#4facfe' },
+            gas: { name: '燃气费', icon: '🔥', color: '#fa709a' },
+            internet: { name: '网络费', icon: '📶', color: '#30cfd0' },
+            cable: { name: '电视费', icon: '📺', color: '#a8edea' },
+            phone: { name: '手机费', icon: '📱', color: '#ff9a9e' },
+            insurance: { name: '保险费', icon: '🛡️', color: '#667eea' },
+            mortgage: { name: '房贷支出', icon: '🏦', color: '#ef4444' },
+            other: { name: '其他', icon: '📦', color: '#d299c2' }
+        };
+
+        // 收入类型配置
+        const incomeTypes = {
+            salary: { name: '工资薪金收入', icon: '💼', color: '#10b981' },
+            investment: { name: '投资理财收入', icon: '📈', color: '#3b82f6' },
+            extra: { name: '额外收入', icon: '🎁', color: '#f59e0b' },
+            provident: { name: '公积金收入', icon: '🏠', color: '#8b5cf6' },
+            rental: { name: '房租收入', icon: '🏘️', color: '#06b6d4' },
+            freelance: { name: '自由职业', icon: '💻', color: '#ec4899' },
+            dividend: { name: '股息分红', icon: '🎯', color: '#14b8a6' },
+            other: { name: '其他收入', icon: '💵', color: '#84cc16' }
+        };
+
+        // Tab 切换
+        function switchTab(tab) {
+            document.getElementById('mortgage-section').classList.toggle('hidden', tab !== 'mortgage');
+            document.getElementById('income-section').classList.toggle('hidden', tab !== 'income');
+            document.getElementById('expenses-section').classList.toggle('hidden', tab !== 'expenses');
+            document.getElementById('summary-section').classList.toggle('hidden', tab !== 'summary');
+            
+            document.getElementById('tab-mortgage').classList.toggle('tab-active', tab === 'mortgage');
+            document.getElementById('tab-mortgage').classList.toggle('text-gray-600', tab !== 'mortgage');
+            document.getElementById('tab-income').classList.toggle('tab-active', tab === 'income');
+            document.getElementById('tab-income').classList.toggle('text-gray-600', tab !== 'income');
+            document.getElementById('tab-expenses').classList.toggle('tab-active', tab === 'expenses');
+            document.getElementById('tab-expenses').classList.toggle('text-gray-600', tab !== 'expenses');
+            document.getElementById('tab-summary').classList.toggle('tab-active', tab === 'summary');
+            document.getElementById('tab-summary').classList.toggle('text-gray-600', tab !== 'summary');
+            
+            // 如果切换到汇总页面，更新汇总数据
+            if (tab === 'summary') {
+                updateSummary();
+            }
+        }
+
+        // 贷款方式选择
+        function selectLoanType(type) {
+            currentLoanType = type;
+            
+            // 更新按钮样式
+            document.querySelectorAll('.loan-type-btn').forEach(btn => {
+                btn.classList.remove('border-purple-500', 'bg-purple-50', 'text-purple-700');
+                btn.classList.add('border-gray-200', 'text-gray-600');
+            });
+            
+            const selectedBtn = document.getElementById(`loan-${type}`);
+            selectedBtn.classList.remove('border-gray-200', 'text-gray-600');
+            selectedBtn.classList.add('border-purple-500', 'bg-purple-50', 'text-purple-700');
+            
+            // 显示/隐藏对应输入区域
+            document.getElementById('commercial-section').classList.toggle('hidden', type === 'provident');
+            document.getElementById('provident-section').classList.toggle('hidden', type !== 'combined');
+            
+            if (type === 'provident') {
+                document.getElementById('commercial-amount').value = 0;
+            }
+        }
+
+        // 格式化货币
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('zh-CN', {
+                style: 'currency',
+                currency: 'CNY',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount);
+        }
+
+        // 计算房贷
+        function calculateMortgage() {
+            const loanTerm = parseInt(document.getElementById('loan-term').value);
+            const repaymentMethod = document.getElementById('repayment-method').value;
+            
+            let commercialAmount = 0, commercialRate = 0;
+            let providentAmount = 0, providentRate = 0;
+            
+            if (currentLoanType === 'commercial' || currentLoanType === 'combined') {
+                commercialAmount = parseFloat(document.getElementById('commercial-amount').value) || 0;
+                commercialRate = parseFloat(document.getElementById('commercial-rate').value) || 0;
+            }
+            
+            if (currentLoanType === 'provident' || currentLoanType === 'combined') {
+                providentAmount = parseFloat(document.getElementById('provident-amount').value) || 0;
+                providentRate = parseFloat(document.getElementById('provident-rate').value) || 0;
+            }
+            
+            const totalLoan = commercialAmount + providentAmount;
+            
+            if (totalLoan <= 0) {
+                showToast('请输入有效的贷款金额');
+                return;
+            }
+            
+            // 计算月供
+            let monthlyPayment, totalInterest, totalRepayment;
+            let monthlyData = [];
+            
+            if (repaymentMethod === 'equal-principal-interest') {
+                // 等额本息
+                const commercialMonthly = commercialAmount > 0 ? 
+                    calculateEqualPrincipalInterest(commercialAmount * 10000, commercialRate / 100 / 12, loanTerm) : { monthly: 0, totalInterest: 0 };
+                const providentMonthly = providentAmount > 0 ? 
+                    calculateEqualPrincipalInterest(providentAmount * 10000, providentRate / 100 / 12, loanTerm) : { monthly: 0, totalInterest: 0 };
+                
+                monthlyPayment = commercialMonthly.monthly + providentMonthly.monthly;
+                totalInterest = commercialMonthly.totalInterest + providentMonthly.totalInterest;
+                
+                // 生成每月还款计划
+                let commercialBalance = commercialAmount * 10000;
+                let providentBalance = providentAmount * 10000;
+                const commercialMonthlyRate = commercialRate / 100 / 12;
+                const providentMonthlyRate = providentRate / 100 / 12;
+                
+                for (let i = 1; i <= Math.min(loanTerm, 12); i++) {
+                    const commercialInterest = commercialBalance * commercialMonthlyRate;
+                    const commercialPrincipal = commercialMonthly.monthly - commercialInterest;
+                    commercialBalance -= commercialPrincipal;
+                    
+                    const providentInterest = providentBalance * providentMonthlyRate;
+                    const providentPrincipal = providentMonthly.monthly - providentInterest;
+                    providentBalance -= providentPrincipal;
+                    
+                    monthlyData.push({
+                        month: i,
+                        payment: commercialMonthly.monthly + providentMonthly.monthly,
+                        principal: (commercialPrincipal || 0) + (providentPrincipal || 0),
+                        interest: (commercialInterest || 0) + (providentInterest || 0),
+                        balance: (commercialBalance > 0 ? commercialBalance : 0) + (providentBalance > 0 ? providentBalance : 0)
+                    });
+                }
+            } else {
+                // 等额本金
+                const commercialMonthly = commercialAmount > 0 ? 
+                    calculateEqualPrincipal(commercialAmount * 10000, commercialRate / 100 / 12, loanTerm) : { monthly: 0, totalInterest: 0, firstMonth: 0 };
+                const providentMonthly = providentAmount > 0 ? 
+                    calculateEqualPrincipal(providentAmount * 10000, providentRate / 100 / 12, loanTerm) : { monthly: 0, totalInterest: 0, firstMonth: 0 };
+                
+                totalInterest = commercialMonthly.totalInterest + providentMonthly.totalInterest;
+                
+                // 生成每月还款计划（前12个月）
+                let commercialBalance = commercialAmount * 10000;
+                let providentBalance = providentAmount * 10000;
+                const commercialMonthlyRate = commercialRate / 100 / 12;
+                const providentMonthlyRate = providentRate / 100 / 12;
+                const commercialPrincipalMonthly = commercialAmount * 10000 / loanTerm;
+                const providentPrincipalMonthly = providentAmount * 10000 / loanTerm;
+                
+                for (let i = 1; i <= Math.min(loanTerm, 12); i++) {
+                    // 计算当月利息（基于剩余本金）
+                    const commercialInterest = commercialBalance * commercialMonthlyRate;
+                    const providentInterest = providentBalance * providentMonthlyRate;
+                    
+                    // 当月还款额 = 每月本金 + 当月利息
+                    const payment = (commercialPrincipalMonthly + commercialInterest) + (providentPrincipalMonthly + providentInterest);
+                    const principal = commercialPrincipalMonthly + providentPrincipalMonthly;
+                    const interest = commercialInterest + providentInterest;
+                    
+                    // 更新剩余本金（减去当月偿还的本金）
+                    commercialBalance -= commercialPrincipalMonthly;
+                    providentBalance -= providentPrincipalMonthly;
+                    
+                    monthlyData.push({
+                        month: i,
+                        payment: payment,
+                        principal: principal,
+                        interest: interest,
+                        balance: Math.max(0, commercialBalance) + Math.max(0, providentBalance)
+                    });
+                }
+                
+                monthlyPayment = monthlyData[0].payment;
+            }
+            
+            totalRepayment = totalLoan * 10000 + totalInterest;
+            
+            // 保存计算结果
+            currentCalculation = {
+                totalLoan: totalLoan * 10000,
+                totalInterest,
+                totalRepayment,
+                monthlyPayment,
+                monthlyData,
+                loanTerm,
+                repaymentMethod
+            };
+            
+            // 更新UI
+            updateMortgageResult(currentCalculation, monthlyData);
+            showToast('计算完成！');
+        }
+
+        // 等额本息计算
+        function calculateEqualPrincipalInterest(principal, monthlyRate, term) {
+            if (principal <= 0 || monthlyRate <= 0) return { monthly: 0, totalInterest: 0 };
+            
+            const monthlyPayment = principal * monthlyRate * Math.pow(1 + monthlyRate, term) / (Math.pow(1 + monthlyRate, term) - 1);
+            const totalPayment = monthlyPayment * term;
+            const totalInterest = totalPayment - principal;
+            
+            return { monthly: monthlyPayment, totalInterest };
+        }
+
+        // 等额本金计算
+        function calculateEqualPrincipal(principal, monthlyRate, term) {
+            if (principal <= 0 || monthlyRate <= 0) return { monthly: 0, totalInterest: 0, firstMonth: 0 };
+            
+            const principalMonthly = principal / term;
+            const firstMonthInterest = principal * monthlyRate;
+            const firstMonth = principalMonthly + firstMonthInterest;
+            
+            // 等额本金总利息 = 贷款本金 × 月利率 × (还款月数 + 1) / 2
+            const totalInterest = principal * monthlyRate * (term + 1) / 2;
+            
+            return { monthly: principalMonthly, totalInterest, firstMonth };
+        }
+
+        // 更新房贷结果显示
+        function updateMortgageResult(result, monthlyData) {
+            document.getElementById('result-placeholder').classList.add('hidden');
+            document.getElementById('result-content').classList.remove('hidden');
+            
+            document.getElementById('monthly-payment').textContent = formatCurrency(result.monthlyPayment);
+            
+            const methodText = document.getElementById('repayment-method').value === 'equal-principal-interest' ? '每月相同' : '首月最高，之后递减';
+            document.getElementById('monthly-payment-range').textContent = methodText;
+            
+            document.getElementById('total-loan').textContent = formatCurrency(result.totalLoan);
+            document.getElementById('total-interest').textContent = formatCurrency(result.totalInterest);
+            document.getElementById('total-repayment').textContent = formatCurrency(result.totalRepayment);
+            document.getElementById('interest-ratio').textContent = ((result.totalInterest / result.totalRepayment) * 100).toFixed(1) + '%';
+            
+            // 更新还款计划表
+            updateRepaymentTable(monthlyData);
+            
+            // 更新图表
+            updatePaymentChart(result);
+        }
+
+        // 更新还款计划表
+        function updateRepaymentTable(data) {
+            const tbody = document.getElementById('repayment-table-body');
+            tbody.innerHTML = '';
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50 transition-colors';
+                tr.innerHTML = `
+                    <td class="py-2 px-2 text-left font-medium">${row.month}</td>
+                    <td class="py-2 px-2 text-right text-purple-600">${formatCurrency(row.payment)}</td>
+                    <td class="py-2 px-2 text-right text-green-600">${formatCurrency(row.principal)}</td>
+                    <td class="py-2 px-2 text-right text-red-500">${formatCurrency(row.interest)}</td>
+                    <td class="py-2 px-2 text-right text-gray-600">${formatCurrency(row.balance)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            
+            document.getElementById('repayment-plan').classList.remove('hidden');
+        }
+
+        // 更新还款图表
+        function updatePaymentChart(result) {
+            const ctx = document.getElementById('payment-chart').getContext('2d');
+            
+            if (paymentChart) {
+                paymentChart.destroy();
+            }
+            
+            // 验证数据有效性
+            if (!result.totalLoan || result.totalLoan <= 0) {
+                return;
+            }
+            
+            // 防止数据为0时图表显示异常
+            const principal = result.totalLoan > 0 ? result.totalLoan : 1;
+            const interest = result.totalInterest > 0 ? result.totalInterest : 0;
+            
+            // 如果利息为0，只显示本金
+            if (interest <= 0) {
+                paymentChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['本金'],
+                        datasets: [{
+                            data: [principal],
+                            backgroundColor: ['#667eea'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true
+                                }
+                            }
+                        }
+                    }
+                });
+                return;
+            }
+            
+            paymentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['本金', '利息'],
+                    datasets: [{
+                        data: [principal, interest],
+                        backgroundColor: ['#667eea', '#f5576c'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+
+        // 下载完整还款计划
+        function downloadFullPlan() {
+            if (!currentCalculation) {
+                showToast('请先计算房贷');
+                return;
+            }
+            
+            const loanTerm = currentCalculation.loanTerm;
+            const repaymentMethod = document.getElementById('repayment-method').value;
+            let commercialAmount = parseFloat(document.getElementById('commercial-amount').value) || 0;
+            let commercialRate = parseFloat(document.getElementById('commercial-rate').value) || 0;
+            let providentAmount = parseFloat(document.getElementById('provident-amount').value) || 0;
+            let providentRate = parseFloat(document.getElementById('provident-rate').value) || 0;
+            
+            if (currentLoanType === 'provident') {
+                commercialAmount = 0;
+                commercialRate = 0;
+            }
+            
+            let csv = '月份,月供(元),本金(元),利息(元),剩余本金(元)\n';
+            let commercialBalance = commercialAmount * 10000;
+            let providentBalance = providentAmount * 10000;
+            const commercialMonthlyRate = commercialRate / 100 / 12;
+            const providentMonthlyRate = providentRate / 100 / 12;
+            
+            if (repaymentMethod === 'equal-principal-interest') {
+                const commercialResult = commercialAmount > 0 ? 
+                    calculateEqualPrincipalInterest(commercialAmount * 10000, commercialMonthlyRate, loanTerm) : { monthly: 0 };
+                const providentResult = providentAmount > 0 ? 
+                    calculateEqualPrincipalInterest(providentAmount * 10000, providentMonthlyRate, loanTerm) : { monthly: 0 };
+                
+                const monthlyPayment = commercialResult.monthly + providentResult.monthly;
+                
+                for (let i = 1; i <= loanTerm; i++) {
+                    const commercialInterest = commercialBalance * commercialMonthlyRate;
+                    const commercialPrincipal = commercialResult.monthly - commercialInterest;
+                    commercialBalance -= commercialPrincipal;
+                    
+                    const providentInterest = providentBalance * providentMonthlyRate;
+                    const providentPrincipal = providentResult.monthly - providentInterest;
+                    providentBalance -= providentPrincipal;
+                    
+                    const totalPayment = commercialResult.monthly + providentResult.monthly;
+                    const totalPrincipal = (commercialPrincipal || 0) + (providentPrincipal || 0);
+                    const totalInterest = (commercialInterest || 0) + (providentInterest || 0);
+                    const totalBalance = Math.max(0, commercialBalance) + Math.max(0, providentBalance);
+                    
+                    csv += `${i},${totalPayment.toFixed(2)},${totalPrincipal.toFixed(2)},${totalInterest.toFixed(2)},${totalBalance.toFixed(2)}\n`;
+                }
+            } else {
+                const commercialPrincipalMonthly = commercialAmount * 10000 / loanTerm;
+                const providentPrincipalMonthly = providentAmount * 10000 / loanTerm;
+                
+                for (let i = 1; i <= loanTerm; i++) {
+                    // 计算当月利息（基于剩余本金）
+                    const commercialInterest = commercialBalance * commercialMonthlyRate;
+                    const providentInterest = providentBalance * providentMonthlyRate;
+                    
+                    // 当月还款额 = 每月本金 + 当月利息
+                    const payment = (commercialPrincipalMonthly + commercialInterest) + (providentPrincipalMonthly + providentInterest);
+                    const principal = commercialPrincipalMonthly + providentPrincipalMonthly;
+                    const interest = commercialInterest + providentInterest;
+                    
+                    // 更新剩余本金（减去当月偿还的本金）
+                    commercialBalance -= commercialPrincipalMonthly;
+                    providentBalance -= providentPrincipalMonthly;
+                    const balance = Math.max(0, commercialBalance) + Math.max(0, providentBalance);
+                    
+                    csv += `${i},${payment.toFixed(2)},${principal.toFixed(2)},${interest.toFixed(2)},${balance.toFixed(2)}\n`;
+                }
+            }
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = '还款计划表.csv';
+            link.click();
+            
+            showToast('还款计划已下载');
+        }
+
+        // 添加支出
+        function addExpense() {
+            const type = document.getElementById('expense-type').value;
+            const amount = parseFloat(document.getElementById('expense-amount').value) || 0;
+            const note = document.getElementById('expense-note').value;
+            
+            if (amount <= 0) {
+                showToast('请输入有效的支出金额');
+                return;
+            }
+            
+            expenseData.push({
+                id: Date.now(),
+                type,
+                amount,
+                note
+            });
+            
+            document.getElementById('expense-amount').value = '';
+            document.getElementById('expense-note').value = '';
+            
+            updateExpenseList();
+            updateExpenseStats();
+            showToast('支出已添加');
+        }
+
+        // 更新支出列表
+        function updateExpenseList() {
+            const list = document.getElementById('expense-list');
+            const empty = document.getElementById('empty-expense');
+            
+            if (expenseData.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            
+            empty.classList.add('hidden');
+            list.innerHTML = '';
+            
+            expenseData.forEach(item => {
+                const typeInfo = expenseTypes[item.type];
+                const div = document.createElement('div');
+                div.className = 'expense-item flex items-center justify-between p-4 bg-gray-50 rounded-lg transition-all duration-300';
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${typeInfo.icon}</span>
+                        <div>
+                            <p class="font-medium text-gray-800">${typeInfo.name}</p>
+                            <p class="text-sm text-gray-500">${item.note || '无备注'}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-semibold text-purple-600">${formatCurrency(item.amount)}/月</span>
+                        <button onclick="deleteExpense(${item.id})" class="text-red-500 hover:text-red-700 p-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+            
+            saveExpensesToStorage();
+        }
+
+        // 删除支出
+        function deleteExpense(id) {
+            expenseData = expenseData.filter(item => item.id !== id);
+            updateExpenseList();
+            updateExpenseStats();
+            showToast('支出已删除');
+        }
+
+        // 清空所有支出
+        function clearAllExpenses() {
+            if (expenseData.length === 0) {
+                showToast('没有可清空的支出');
+                return;
+            }
+            
+            if (confirm('确定要清空所有支出记录吗？')) {
+                expenseData = [];
+                updateExpenseList();
+                updateExpenseStats();
+                showToast('已清空所有支出');
+            }
+        }
+
+        // 更新支出统计
+        function updateExpenseStats() {
+            const monthlyTotal = expenseData.reduce((sum, item) => sum + item.amount, 0);
+            const yearlyTotal = monthlyTotal * 12;
+            
+            document.getElementById('monthly-total').textContent = formatCurrency(monthlyTotal);
+            document.getElementById('yearly-total').textContent = `年支出：${formatCurrency(yearlyTotal)}`;
+            
+            // 更新收支平衡（如果在收入页面）
+            const incomeTotal = incomeData.reduce((sum, item) => sum + item.amount, 0);
+            const balance = incomeTotal - monthlyTotal;
+            
+            const balanceIncomeEl = document.getElementById('balance-income');
+            const balanceExpenseEl = document.getElementById('balance-expense');
+            const balanceAmountEl = document.getElementById('balance-amount');
+            
+            if (balanceIncomeEl && balanceExpenseEl && balanceAmountEl) {
+                balanceIncomeEl.textContent = formatCurrency(incomeTotal);
+                balanceExpenseEl.textContent = formatCurrency(monthlyTotal);
+                balanceAmountEl.textContent = formatCurrency(balance);
+                
+                if (balance >= 0) {
+                    balanceAmountEl.className = 'font-bold text-xl text-green-300';
+                } else {
+                    balanceAmountEl.className = 'font-bold text-xl text-red-300';
+                }
+            }
+            
+            // 按分类统计
+            const categoryStats = {};
+            expenseData.forEach(item => {
+                if (!categoryStats[item.type]) {
+                    categoryStats[item.type] = 0;
+                }
+                categoryStats[item.type] += item.amount;
+            });
+            
+            const statsContainer = document.getElementById('category-stats');
+            statsContainer.innerHTML = '';
+            
+            Object.entries(categoryStats)
+                .sort((a, b) => b[1] - a[1])
+                .forEach(([type, amount]) => {
+                    const typeInfo = expenseTypes[type];
+                    const percentage = monthlyTotal > 0 ? (amount / monthlyTotal * 100).toFixed(1) : 0;
+                    
+                    const div = document.createElement('div');
+                    div.className = 'flex items-center justify-between py-2';
+                    div.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span>${typeInfo.icon}</span>
+                            <span class="text-gray-600">${typeInfo.name}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm text-gray-500">${percentage}%</span>
+                            <span class="font-medium text-gray-800">${formatCurrency(amount)}</span>
+                        </div>
+                    `;
+                    statsContainer.appendChild(div);
+                });
+            
+            // 更新图表
+            updateExpenseChart(categoryStats);
+        }
+
+        // 更新支出图表
+        function updateExpenseChart(categoryStats) {
+            const ctx = document.getElementById('expense-chart');
+            if (!ctx) return;
+            
+            const chartCtx = ctx.getContext('2d');
+            
+            if (expenseChart) {
+                expenseChart.destroy();
+            }
+            
+            const types = Object.keys(categoryStats);
+            if (types.length === 0) {
+                return;
+            }
+            
+            const labels = types.map(type => expenseTypes[type] ? expenseTypes[type].name : type);
+            const data = types.map(type => categoryStats[type]);
+            const colors = types.map(type => expenseTypes[type] ? expenseTypes[type].color : '#cccccc');
+            
+            expenseChart = new Chart(chartCtx, {
+                type: 'pie',
+                data: {
+                    labels,
+                    datasets: [{
+                        data,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                usePointStyle: true,
+                                font: {
+                                    size: 11
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 导出支出报表
+        function exportExpenses() {
+            if (expenseData.length === 0) {
+                showToast('没有可导出的支出数据');
+                return;
+            }
+            
+            let csv = '类型,名称,月支出(元),年支出(元),备注\n';
+            
+            expenseData.forEach(item => {
+                const typeInfo = expenseTypes[item.type];
+                csv += `${typeInfo.name},${typeInfo.icon},${item.amount},${item.amount * 12},${item.note || ''}\n`;
+            });
+            
+            const monthlyTotal = expenseData.reduce((sum, item) => sum + item.amount, 0);
+            csv += `\n合计,,-,${monthlyTotal},${monthlyTotal * 12},-\n`;
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = '固定支出报表.csv';
+            link.click();
+            
+            showToast('支出报表已导出');
+        }
+
+        // 添加收入
+        function addIncome() {
+            const type = document.getElementById('income-type').value;
+            const amount = parseFloat(document.getElementById('income-amount').value) || 0;
+            const note = document.getElementById('income-note').value;
+            
+            if (amount <= 0) {
+                showToast('请输入有效的收入金额');
+                return;
+            }
+            
+            incomeData.push({
+                id: Date.now(),
+                type,
+                amount,
+                note
+            });
+            
+            document.getElementById('income-amount').value = '';
+            document.getElementById('income-note').value = '';
+            
+            updateIncomeList();
+            updateIncomeStats();
+            showToast('收入已添加');
+        }
+
+        // 更新收入列表
+        function updateIncomeList() {
+            const list = document.getElementById('income-list');
+            const empty = document.getElementById('empty-income');
+            
+            if (incomeData.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            
+            empty.classList.add('hidden');
+            list.innerHTML = '';
+            
+            incomeData.forEach(item => {
+                const typeInfo = incomeTypes[item.type];
+                const div = document.createElement('div');
+                div.className = 'expense-item flex items-center justify-between p-4 bg-green-50 rounded-lg transition-all duration-300';
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${typeInfo.icon}</span>
+                        <div>
+                            <p class="font-medium text-gray-800">${typeInfo.name}</p>
+                            <p class="text-sm text-gray-500">${item.note || '无备注'}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-semibold text-green-600">${formatCurrency(item.amount)}/月</span>
+                        <button onclick="deleteIncome(${item.id})" class="text-red-500 hover:text-red-700 p-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+            
+            saveIncomeToStorage();
+        }
+
+        // 删除收入
+        function deleteIncome(id) {
+            incomeData = incomeData.filter(item => item.id !== id);
+            updateIncomeList();
+            updateIncomeStats();
+            showToast('收入已删除');
+        }
+
+        // 清空所有收入
+        function clearAllIncome() {
+            if (incomeData.length === 0) {
+                showToast('没有可清空的收入');
+                return;
+            }
+            
+            if (confirm('确定要清空所有收入记录吗？')) {
+                incomeData = [];
+                updateIncomeList();
+                updateIncomeStats();
+                showToast('已清空所有收入');
+            }
+        }
+
+        // 更新收入统计
+        function updateIncomeStats() {
+            const monthlyTotal = incomeData.reduce((sum, item) => sum + item.amount, 0);
+            const yearlyTotal = monthlyTotal * 12;
+            
+            document.getElementById('monthly-income').textContent = formatCurrency(monthlyTotal);
+            document.getElementById('yearly-income').textContent = `年收入：${formatCurrency(yearlyTotal)}`;
+            
+            // 更新收支平衡
+            const expenseTotal = expenseData.reduce((sum, item) => sum + item.amount, 0);
+            const balance = monthlyTotal - expenseTotal;
+            
+            document.getElementById('balance-income').textContent = formatCurrency(monthlyTotal);
+            document.getElementById('balance-expense').textContent = formatCurrency(expenseTotal);
+            document.getElementById('balance-amount').textContent = formatCurrency(balance);
+            
+            // 根据结余情况改变颜色
+            const balanceElement = document.getElementById('balance-amount');
+            if (balance >= 0) {
+                balanceElement.className = 'font-bold text-xl text-green-300';
+            } else {
+                balanceElement.className = 'font-bold text-xl text-red-300';
+            }
+            
+            // 按分类统计
+            const categoryStats = {};
+            incomeData.forEach(item => {
+                if (!categoryStats[item.type]) {
+                    categoryStats[item.type] = 0;
+                }
+                categoryStats[item.type] += item.amount;
+            });
+            
+            const statsContainer = document.getElementById('income-category-stats');
+            statsContainer.innerHTML = '';
+            
+            Object.entries(categoryStats)
+                .sort((a, b) => b[1] - a[1])
+                .forEach(([type, amount]) => {
+                    const typeInfo = incomeTypes[type];
+                    const percentage = monthlyTotal > 0 ? (amount / monthlyTotal * 100).toFixed(1) : 0;
+                    
+                    const div = document.createElement('div');
+                    div.className = 'flex items-center justify-between py-2';
+                    div.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span>${typeInfo.icon}</span>
+                            <span class="text-gray-600">${typeInfo.name}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm text-gray-500">${percentage}%</span>
+                            <span class="font-medium text-gray-800">${formatCurrency(amount)}</span>
+                        </div>
+                    `;
+                    statsContainer.appendChild(div);
+                });
+            
+            // 更新图表
+            updateIncomeChart(categoryStats);
+        }
+
+        // 更新收入图表
+        function updateIncomeChart(categoryStats) {
+            const ctx = document.getElementById('income-chart');
+            if (!ctx) return;
+            
+            const chartCtx = ctx.getContext('2d');
+            
+            if (incomeChart) {
+                incomeChart.destroy();
+            }
+            
+            const types = Object.keys(categoryStats);
+            if (types.length === 0) {
+                return;
+            }
+            
+            const labels = types.map(type => incomeTypes[type] ? incomeTypes[type].name : type);
+            const data = types.map(type => categoryStats[type]);
+            const colors = types.map(type => incomeTypes[type] ? incomeTypes[type].color : '#cccccc');
+            
+            incomeChart = new Chart(chartCtx, {
+                type: 'pie',
+                data: {
+                    labels,
+                    datasets: [{
+                        data,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                usePointStyle: true,
+                                font: {
+                                    size: 11
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 导出收入报表
+        function exportIncome() {
+            if (incomeData.length === 0) {
+                showToast('没有可导出的收入数据');
+                return;
+            }
+            
+            let csv = '类型,名称,月收入(元),年收入(元),备注\n';
+            
+            incomeData.forEach(item => {
+                const typeInfo = incomeTypes[item.type];
+                csv += `${typeInfo.name},${typeInfo.icon},${item.amount},${item.amount * 12},${item.note || ''}\n`;
+            });
+            
+            const monthlyTotal = incomeData.reduce((sum, item) => sum + item.amount, 0);
+            csv += `\n合计,,-,${monthlyTotal},${monthlyTotal * 12},-\n`;
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = '收入报表.csv';
+            link.click();
+            
+            showToast('收入报表已导出');
+        }
+
+        // 保存收入到本地存储
+        function saveIncomeToStorage() {
+            localStorage.setItem('mortgage-income', JSON.stringify(incomeData));
+        }
+
+        // 从本地存储加载收入
+        function loadIncomeFromStorage() {
+            const saved = localStorage.getItem('mortgage-income');
+            if (saved) {
+                try {
+                    incomeData = JSON.parse(saved);
+                    updateIncomeList();
+                    updateIncomeStats();
+                } catch (e) {
+                    console.error('加载保存收入数据失败');
+                }
+            }
+        }
+
+        // 保存到本地存储
+        function saveExpensesToStorage() {
+            localStorage.setItem('mortgage-expenses', JSON.stringify(expenseData));
+        }
+
+        // 从本地存储加载
+        function loadExpensesFromStorage() {
+            const saved = localStorage.getItem('mortgage-expenses');
+            if (saved) {
+                try {
+                    expenseData = JSON.parse(saved);
+                    updateExpenseList();
+                    updateExpenseStats();
+                } catch (e) {
+                    console.error('加载保存数据失败');
+                }
+            }
+        }
+
+        // Toast 提示
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadExpensesFromStorage();
+            loadIncomeFromStorage();
+        });
+
+        // 更新汇总信息
+        function updateSummary() {
+            const monthlyIncome = incomeData.reduce((sum, item) => sum + item.amount, 0);
+            const yearlyIncome = monthlyIncome * 12;
+            const monthlyExpense = expenseData.reduce((sum, item) => sum + item.amount, 0);
+            const yearlyExpense = monthlyExpense * 12;
+            const monthlyBalance = monthlyIncome - monthlyExpense;
+            const yearlyBalance = monthlyBalance * 12;
+            const savingsRate = monthlyIncome > 0 ? (monthlyBalance / monthlyIncome * 100) : 0;
+
+            // 更新日期
+            document.getElementById('summary-date').textContent = new Date().toLocaleString('zh-CN');
+
+            // 更新主要统计
+            document.getElementById('summary-total-income').textContent = formatCurrency(monthlyIncome);
+            document.getElementById('summary-yearly-income').textContent = '年收：' + formatCurrency(yearlyIncome);
+            document.getElementById('summary-total-expense').textContent = formatCurrency(monthlyExpense);
+            document.getElementById('summary-yearly-expense').textContent = '年支：' + formatCurrency(yearlyExpense);
+            document.getElementById('summary-balance').textContent = formatCurrency(monthlyBalance);
+            document.getElementById('summary-yearly-balance').textContent = '年结：' + formatCurrency(yearlyBalance);
+
+            // 更新结余率和颜色
+            const balanceCard = document.getElementById('summary-balance-card');
+            const savingsRateEl = document.getElementById('summary-savings-rate');
+            const savingsBar = document.getElementById('savings-rate-bar');
+            
+            savingsRateEl.textContent = savingsRate.toFixed(1) + '%';
+            savingsBar.style.width = Math.min(100, Math.max(0, savingsRate)) + '%';
+            
+            if (monthlyBalance >= 0) {
+                balanceCard.className = 'bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl p-6 text-white text-center';
+            } else {
+                balanceCard.className = 'bg-gradient-to-br from-gray-400 to-gray-600 rounded-2xl p-6 text-white text-center';
+            }
+
+            // 更新收入明细
+            const incomeList = document.getElementById('summary-income-list');
+            if (incomeData.length === 0) {
+                incomeList.innerHTML = '<p class="text-gray-500 text-center py-4">暂无收入记录</p>';
+            } else {
+                incomeList.innerHTML = '';
+                incomeData.forEach(item => {
+                    const typeInfo = incomeTypes[item.type];
+                    const div = document.createElement('div');
+                    div.className = 'flex justify-between items-center p-3 bg-green-50 rounded-lg';
+                    div.innerHTML = `
+                        <span>${typeInfo.icon} ${typeInfo.name}</span>
+                        <span class="font-medium text-green-600">${formatCurrency(item.amount)}</span>
+                    `;
+                    incomeList.appendChild(div);
+                });
+            }
+
+            // 更新支出明细
+            const expenseList = document.getElementById('summary-expense-list');
+            if (expenseData.length === 0) {
+                expenseList.innerHTML = '<p class="text-gray-500 text-center py-4">暂无支出记录</p>';
+            } else {
+                expenseList.innerHTML = '';
+                expenseData.forEach(item => {
+                    const typeInfo = expenseTypes[item.type];
+                    const div = document.createElement('div');
+                    div.className = 'flex justify-between items-center p-3 bg-red-50 rounded-lg';
+                    div.innerHTML = `
+                        <span>${typeInfo.icon} ${typeInfo.name}</span>
+                        <span class="font-medium text-red-600">${formatCurrency(item.amount)}</span>
+                    `;
+                    expenseList.appendChild(div);
+                });
+            }
+
+            // 财务健康评估
+            const healthDiv = document.getElementById('health-assessment');
+            let assessment = '';
+            
+            if (monthlyIncome === 0 && monthlyExpense === 0) {
+                assessment = '<p class="text-gray-500 text-center py-4">请添加收入和支出数据以获取财务健康评估</p>';
+            } else if (savingsRate >= 30) {
+                assessment = `
+                    <div class=\"space-y-2\">
+                        <div class=\"flex items-center gap-2 text-green-600\">
+                            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z\"></path></svg>
+                            <span class=\"font-medium\">财务状况优秀！</span>
+                        </div>
+                        <p class=\"text-sm\">您的结余率达到 ${savingsRate.toFixed(1)}%，已经超过了建议的30%储蓄率。这说明您的财务管理非常健康，继续保持！</p>
+                    </div>
+                `;
+            } else if (savingsRate >= 10) {
+                assessment = `
+                    <div class=\"space-y-2\">
+                        <div class=\"flex items-center gap-2 text-blue-600\">
+                            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z\"></path></svg>
+                            <span class=\"font-medium\">财务状况良好</span>
+                        </div>
+                        <p class=\"text-sm\">您的结余率为 ${savingsRate.toFixed(1)}%，超过了10%的基本线。建议尝试提高结余率至30%以上，以应对突发状况和实现财务目标。</p>
+                    </div>
+                `;
+            } else if (monthlyBalance >= 0) {
+                assessment = `
+                    <div class=\"space-y-2\">
+                        <div class=\"flex items-center gap-2 text-yellow-600\">
+                            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z\"></path></svg>
+                            <span class=\"font-medium\">财务状况需改善</span>
+                        </div>
+                        <p class=\"text-sm\">您的结余率仅为 ${savingsRate.toFixed(1)}%，建议审视您的支出结构，找出可以削减的开支项目。</p>
+                    </div>
+                `;
+            } else {
+                assessment = `
+                    <div class=\"space-y-2\">
+                        <div class=\"flex items-center gap-2 text-red-600\">
+                            <svg class=\"w-5 h-5\" fill=\"none\" stroke=\"currentColor\" viewBox=\"0 0 24 24\"><path stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z\"></path></svg>
+                            <span class=\"font-medium\">财务状况警示</span>
+                        </div>
+                        <p class=\"text-sm\">您的支出超过了收入，处于负债状态。建议立即审视支出，减少非必要开支，或考虑增加收入来源。</p>
+                    </div>
+                `;
+            }
+            
+            healthDiv.innerHTML = assessment;
+        }
+
+        // 导出汇总为图片
+        function exportSummaryAsImage() {
+            const summaryCard = document.getElementById('summary-card');
+            
+            showToast('正在生成图片，请稍候...');
+            
+            html2canvas(summaryCard, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                backgroundColor: '#ffffff'
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = '财务收支汇总_' + new Date().toLocaleDateString('zh-CN') + '.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('图片已导出');
+            }).catch(err => {
+                console.error('导出图片失败:', err);
+                showToast('导出图片失败，请重试');
+            });
+        }
+
+        // 导出汇总为CSV
+        function exportSummaryAsCSV() {
+            const monthlyIncome = incomeData.reduce((sum, item) => sum + item.amount, 0);
+            const monthlyExpense = expenseData.reduce((sum, item) => sum + item.amount, 0);
+            const monthlyBalance = monthlyIncome - monthlyExpense;
+            
+            let csv = '个人财务收支汇总\n';
+            csv += '生成时间,' + new Date().toLocaleString('zh-CN') + '\n\n';
+            
+            csv += '项目,月金额,年金额\n';
+            
+            csv += '收入合计,' + monthlyIncome + ',' + (monthlyIncome * 12) + '\n';
+            incomeData.forEach(item => {
+                const typeInfo = incomeTypes[item.type];
+                csv += typeInfo.name + ',' + item.amount + ',' + (item.amount * 12) + '\n';
+            });
+            
+            csv += '\n支出合计,' + monthlyExpense + ',' + (monthlyExpense * 12) + '\n';
+            expenseData.forEach(item => {
+                const typeInfo = expenseTypes[item.type];
+                csv += typeInfo.name + ',' + item.amount + ',' + (item.amount * 12) + '\n';
+            });
+            
+            csv += '\n结余,' + monthlyBalance + ',' + (monthlyBalance * 12) + '\n';
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = '财务收支汇总_' + new Date().toLocaleDateString('zh-CN') + '.csv';
+            link.click();
+            
+            showToast('CSV已导出');
+        }
+    </script>
+</body>
+</html>

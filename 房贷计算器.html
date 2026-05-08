@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房贷与固定支出综合计算器</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333;
+            --border-radius: 12px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            font-size: 24px;
+        }
+
+        h2 {
+            font-size: 18px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-top: 25px;
+            color: #555;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box; /* fix padding issue */
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .col {
+            flex: 1;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .expense-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #result {
+            margin-top: 30px;
+            background-color: #eef5ff;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            display: none;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+
+        .result-item.total {
+            font-weight: bold;
+            font-size: 18px;
+            border-top: 1px solid #ccc;
+            padding-top: 10px;
+            margin-top: 10px;
+            color: var(--primary-color);
+        }
+
+        .note {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏡 房贷与支出计算器</h1>
+
+    <!-- 贷款设置 -->
+    <h2>1. 房贷信息</h2>
+    <div class="form-group">
+        <label>贷款方式</label>
+        <select id="loanType" onchange="toggleLoanInputs()">
+            <option value="commercial">商业贷款</option>
+            <option value="fund">公积金贷款</option>
+            <option value="combined">组合贷款</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>还款方式</label>
+        <select id="repaymentMethod">
+            <option value="1">等额本息 (每月还款额固定)</option>
+            <option value="2">等额本金 (首月最多，逐月递减)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>贷款年限 (年)</label>
+        <input type="number" id="years" value="30" placeholder="例如：30">
+    </div>
+
+    <!-- 商业贷款输入 -->
+    <div id="commercialInput">
+        <div class="row">
+            <div class="col">
+                <label>商贷金额 (万元)</label>
+                <input type="number" id="commAmount" placeholder="0">
+            </div>
+            <div class="col">
+                <label>商贷利率 (%)</label>
+                <input type="number" id="commRate" value="3.9" step="0.01">
+            </div>
+        </div>
+    </div>
+
+    <!-- 公积金贷款输入 -->
+    <div id="fundInput" class="hidden">
+        <div class="row">
+            <div class="col">
+                <label>公积金金额 (万元)</label>
+                <input type="number" id="fundAmount" placeholder="0">
+            </div>
+            <div class="col">
+                <label>公积金利率 (%)</label>
+                <input type="number" id="fundRate" value="3.1" step="0.01">
+            </div>
+        </div>
+    </div>
+
+    <!-- 固定支出 -->
+    <h2>2. 每月固定支出 (元)</h2>
+    <div class="expense-grid">
+        <div class="form-group">
+            <label>物业费</label>
+            <input type="number" class="expense-input" placeholder="0">
+        </div>
+        <div class="form-group">
+            <label>车位/租金费</label>
+            <input type="number" class="expense-input" placeholder="0">
+        </div>
+        <div class="form-group">
+            <label>充电/油费</label>
+            <input type="number" class="expense-input" placeholder="0">
+        </div>
+        <div class="form-group">
+            <label>水电燃气费</label>
+            <input type="number" class="expense-input" placeholder="0">
+        </div>
+    </div>
+
+    <button onclick="calculate()">开始计算</button>
+
+    <!-- 结果展示 -->
+    <div id="result">
+        <h3>计算结果 (月供)</h3>
+        
+        <div class="result-item">
+            <span>🏠 房贷月供:</span>
+            <span id="resMortgage">0 元</span>
+        </div>
+        <div id="resDecreaseBox" class="result-item hidden" style="color: #666; font-size: 13px;">
+            <span>📉 每月递减:</span>
+            <span id="resDecrease">0 元</span>
+        </div>
+
+        <div class="result-item">
+            <span>🚗 固定支出总计:</span>
+            <span id="resExpenses">0 元</span>
+        </div>
+
+        <div class="result-item total">
+            <span>💰 每月需准备总额:</span>
+            <span id="resTotal">0 元</span>
+        </div>
+        <div class="note" id="noteText">* 以上结果仅供参考，具体以银行实际扣款为准。</div>
+    </div>
+</div>
+
+<script>
+    function toggleLoanInputs() {
+        const type = document.getElementById('loanType').value;
+        const commDiv = document.getElementById('commercialInput');
+        const fundDiv = document.getElementById('fundInput');
+
+        if (type === 'commercial') {
+            commDiv.classList.remove('hidden');
+            fundDiv.classList.add('hidden');
+        } else if (type === 'fund') {
+            commDiv.classList.add('hidden');
+            fundDiv.classList.remove('hidden');
+        } else { // combined
+            commDiv.classList.remove('hidden');
+            fundDiv.classList.remove('hidden');
+        }
+    }
+
+    // 核心房贷计算函数
+    function calculateMortgage(principal, yearRate, months, method) {
+        if (principal <= 0) return { monthPay: 0, decrease: 0 };
+        
+        const monthRate = yearRate / 100 / 12;
+        
+        if (method === '1') {
+            // 等额本息
+            // 月供 = [本金×月利率×(1+月利率)^还款月数]÷[(1+月利率)^还款月数－1]
+            const x = Math.pow(1 + monthRate, months);
+            const monthly = (principal * monthRate * x) / (x - 1);
+            return { monthPay: monthly, decrease: 0 };
+        } else {
+            // 等额本金
+            // 首月 = (本金/月数) + (本金 * 月利率)
+            // 每月递减 = 本金/月数 * 月利率
+            const firstMonth = (principal / months) + (principal * monthRate);
+            const decrease = (principal / months) * monthRate;
+            return { monthPay: firstMonth, decrease: decrease };
+        }
+    }
+
+    function calculate() {
+        // 1. 获取基础数据
+        const loanType = document.getElementById('loanType').value;
+        const method = document.getElementById('repaymentMethod').value;
+        const years = parseFloat(document.getElementById('years').value) || 0;
+        const months = years * 12;
+
+        if (months <= 0) {
+            alert("请输入正确的贷款年限");
+            return;
+        }
+
+        // 2. 计算房贷
+        let totalMonthPay = 0;
+        let totalDecrease = 0;
+
+        // 商业部分
+        if (loanType === 'commercial' || loanType === 'combined') {
+            const amount = (parseFloat(document.getElementById('commAmount').value) || 0) * 10000;
+            const rate = parseFloat(document.getElementById('commRate').value) || 0;
+            const res = calculateMortgage(amount, rate, months, method);
+            totalMonthPay += res.monthPay;
+            totalDecrease += res.decrease;
+        }
+
+        // 公积金部分
+        if (loanType === 'fund' || loanType === 'combined') {
+            const amount = (parseFloat(document.getElementById('fundAmount').value) || 0) * 10000;
+            const rate = parseFloat(document.getElementById('fundRate').value) || 0;
+            const res = calculateMortgage(amount, rate, months, method);
+            totalMonthPay += res.monthPay;
+            totalDecrease += res.decrease;
+        }
+
+        // 3. 计算固定支出
+        let expenses = 0;
+        const expenseInputs = document.querySelectorAll('.expense-input');
+        expenseInputs.forEach(input => {
+            expenses += parseFloat(input.value) || 0;
+        });
+
+        // 4. 显示结果
+        document.getElementById('result').style.display = 'block';
+        
+        // 格式化货币
+        const fmt = (num) => num.toLocaleString('zh-CN', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+
+        document.getElementById('resMortgage').innerText = fmt(totalMonthPay) + " 元";
+        document.getElementById('resExpenses').innerText = fmt(expenses) + " 元";
+        document.getElementById('resTotal').innerText = fmt(totalMonthPay + expenses) + " 元";
+
+        // 处理等额本金的递减显示
+        const decreaseBox = document.getElementById('resDecreaseBox');
+        const noteText = document.getElementById('noteText');
+        
+        if (method === '2' && totalDecrease > 0) {
+            decreaseBox.classList.remove('hidden');
+            document.getElementById('resDecrease').innerText = fmt(totalDecrease) + " 元";
+            noteText.innerText = `* 等额本金模式：首月需还 ${fmt(totalMonthPay)} 元（含支出），之后每月房贷减少 ${fmt(totalDecrease)} 元。`;
+        } else {
+            decreaseBox.classList.add('hidden');
+            noteText.innerText = "* 以上结果仅供参考，具体以银行实际扣款为准。";
+        }
+    }
+</script>
+
+</body>
+</html>
